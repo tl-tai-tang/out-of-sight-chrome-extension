@@ -6,17 +6,35 @@
   <style>
     body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1f2328; }
     h1 { font-size: 20px; }
+    h2 { font-size: 15px; margin: 16px 0 4px; }
     textarea { width: 100%; height: 260px; font: 13px ui-monospace, Menlo, monospace; padding: 8px; box-sizing: border-box; }
+    .split textarea { height: 180px; }
     button { margin-top: 8px; padding: 6px 16px; font-size: 14px; cursor: pointer; }
     .hint { color: #59636e; }
+    label.toggle { display: flex; gap: 6px; align-items: center; margin: 12px 0; }
     #status { margin-left: 8px; color: #1a7f37; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <h1>Out of Sight</h1>
   <p class="hint">GitHub usernames or display names to hide, one per line. Matching is case-insensitive; a leading <code>@</code> is ignored. Their comments and reviews disappear on github.com.</p>
   <p class="hint">Optionally add a time window after a name to keep their recent comments visible, e.g. <code>my-bot 15m</code> shows comments from the last 15 minutes and hides older ones. Units: <code>m</code> minutes, <code>h</code> hours, <code>d</code> days.</p>
-  <textarea id="users" spellcheck="false" placeholder="octocat&#10;some-bot[bot] 15m&#10;Jane Doe 2h"></textarea>
+
+  <label class="toggle"><input type="checkbox" id="split" /> Use separate lists depending on whether I'm the author</label>
+
+  <div id="single">
+    <textarea id="users" spellcheck="false" placeholder="octocat&#10;some-bot[bot] 15m&#10;Jane Doe 2h"></textarea>
+  </div>
+
+  <div id="splitLists" class="split" hidden>
+    <h2>On pull requests and issues I opened</h2>
+    <textarea id="authorUsers" spellcheck="false" placeholder="some-bot[bot] 15m"></textarea>
+    <h2>On everyone else's</h2>
+    <textarea id="otherUsers" spellcheck="false" placeholder="octocat&#10;some-bot[bot]"></textarea>
+    <p class="hint">Pages where the author can't be detected use the "everyone else's" list.</p>
+  </div>
+
   <div>
     <button id="save">Save</button><span id="status"></span>
   </div>

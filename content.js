@@ -163,12 +163,42 @@
     return [...root.querySelectorAll('.' + HIT)].filter((el) => !el.querySelector('.' + HIT)).length;
   }
 
+  // Signed-in user's login, from GitHub's <meta name="user-login">.
+  function viewerLogin(doc) {
+    const meta = doc.querySelector('meta[name="user-login"]');
+    return normalize(meta && meta.getAttribute('content'));
+  }
+
+  // Names identifying the author of the pull request / issue on this page
+  // (empty if unknown).
+  function pageAuthorKeys(doc) {
+    // Classic header: "<author> wants to merge ..." / "<author> opened this issue".
+    const header = doc.querySelector('.gh-header-meta a.author');
+    if (header) return authorKeys(header);
+    // Page title: "<title> by <author> · Pull Request #N · owner/repo".
+    const m = (doc.title || '').match(/ by (\S+) · Pull Request #\d+/);
+    if (m) return new Set([normalize(m[1])]);
+    // Fallback: author of the first comment (the description).
+    const first = [...doc.querySelectorAll(AUTHOR_SELECTOR)].find(
+      (a) => !a.closest(IGNORE_SELECTOR) && commentUnit(a)
+    );
+    return first ? authorKeys(first) : new Set();
+  }
+
+  // Am I the author of this page? false when either side is unknown.
+  function isOwnPage(doc) {
+    const me = viewerLogin(doc);
+    return Boolean(me) && pageAuthorKeys(doc).has(me);
+  }
+
   // Exported for tests (Node). In the browser, run as a content script.
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { apply, reset, normalize, countHidden, parseList };
+    module.exports = { apply, reset, normalize, countHidden, parseList, pageAuthorKeys, isOwnPage };
     return;
   }
 
+  // Parsed settings: one list, or one for my pages and one for others'.
+  let lists = { split: false, all: new Map(), mine: new Map(), others: new Map() };
   let blocked = new Map();
   let scheduled = false;
 
@@ -193,8 +223,20 @@
     if (badge.textContent !== text) badge.textContent = text;
   }
 
+  // Pick the list for this page. Re-evaluated every run because GitHub
+  // navigates between pages without a full reload.
+  function currentList() {
+    if (!lists.split) return lists.all;
+    return isOwnPage(document) ? lists.mine : lists.others;
+  }
+
   const run = () => {
     scheduled = false;
+    const list = currentList();
+    if (list !== blocked) {
+      blocked = list;
+      reset(document);
+    }
     apply(document, blocked);
     updateBadge();
   };
@@ -204,19 +246,29 @@
     requestAnimationFrame(run);
   };
 
-  const load = (users) => {
-    blocked = parseList(users);
-    reset(document);
-    schedule();
-  };
+  const DEFAULTS = { split: false, users: [], authorUsers: [], otherUsers: [] };
+  const load = () =>
+    chrome.storage.sync.get(DEFAULTS, (data) => {
+      lists = {
+        split: data.split,
+        all: parseList(data.users),
+        mine: parseList(data.authorUsers),
+        others: parseList(data.otherUsers),
+      };
+      blocked = new Map(); // forces a reset on the next run
+      schedule();
+    });
 
-  chrome.storage.sync.get({ users: [] }, ({ users }) => load(users));
+  load();
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && changes.users) load(changes.users.newValue);
+    if (area === 'sync' && Object.keys(changes).some((k) => k in DEFAULTS)) load();
   });
 
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('turbo:load', schedule);
   // Re-check periodically so comments get hidden once their grace window ends.
-  setInterval(() => { if ([...blocked.values()].some(Boolean)) schedule(); }, 30e3);
+  setInterval(() => {
+    const all = [lists.all, lists.mine, lists.others];
+    if (all.some((m) => [...m.values()].some(Boolean))) schedule();
+  }, 30e3);
 })();

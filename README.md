@@ -13,6 +13,13 @@
 ### Changelog
 
 <details open>
+<summary><b>2026-12-03</b> — Separate lists for your own PRs</summary>
+
+- Optional split: one list for pull requests/issues you opened, another for everyone else's.
+
+</details>
+
+<details>
 <summary><b>2026-11-11</b> — Time window per user</summary>
 
 - Add a duration after a name (e.g. `my-bot 15m`): newer comments stay visible, older ones hide automatically.
@@ -48,7 +55,11 @@ The list syncs to other devices signed into the same Chrome profile (`chrome.sto
 - Relies on GitHub's page markup, so a GitHub UI change may require selector updates in `content.js`.
 - Display names only match where GitHub renders them; most views show the login, so prefer usernames.
 
-## Screenshots
+## Features
+
+### Hide comments
+
+Hide comments from chosen users so you can focus on reviewing the PR and its active conversations.
 
 ### Reveal hidden comments
 
@@ -59,5 +70,7 @@ Click the `N comments hidden` badge to temporarily show hidden comments. They ar
 ### Settings page
 
 Add one username or display name per line, then click **Save**. Optionally add a time window after a name (e.g. `sonarqubecloud 10m`) to keep that user's comments from the last 10 minutes visible and hide older ones. Units: `m` minutes, `h` hours, `d` days.
+
+Tick **Use separate lists depending on whether I'm the author** to keep a separate list for pull requests and issues you opened. Useful for keeping scanner comments visible on your own PRs while hiding them on everyone else's. Pages where the author can't be detected use the "everyone else's" list.
 
 ![Settings page](docs/screenshots/settings-page.png)
